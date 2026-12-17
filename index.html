@@ -197,7 +197,7 @@ function dashboard(){
 }
 function startWith(list,opts={}){
  if(!list.length){$('startMsg').textContent='対象の問題がありません。出題方法を変更してください。';return}
- session={list,index:0,answers:[],ended:false,checked:false,mode:opts.mode||'other',exam:opts.exam||'all',repeat:opts.repeat||null};
+ session={list,index:0,answers:[],ended:false,checked:false,mode:opts.mode||'other',exam:opts.exam||'all',repeat:opts.repeat||null,repeatRows:opts.repeatRows||null};
  if(session.mode==='sequential'){
    session.chunkStarts={};
    for(const q of list){const e=String(q.exam);if(session.chunkStarts[e]==null||q.no<session.chunkStarts[e])session.chunkStarts[e]=q.no;}
@@ -344,10 +344,10 @@ function finish(){
    div.append(left,right);$('resultItems').append(div);
  });
   let r=session.repeat;
-  if(!r&&rows.length>1){
+  if(!r&&rows.length>=1){
     const qs=rows.map(a=>QUESTIONS.find(q=>q.id===a.id));
-    if(qs.every(q=>q.exam===qs[0].exam)&&qs.every((q,i)=>i===0||q.no===qs[i-1].no+1))
-      r={kind:'resume',exam:String(qs[0].exam),count:String(rows.length),order:'sequential'};
+    if(qs.every(q=>q.exam===qs[0].exam))
+      r={kind:'resume',exam:String(qs[0].exam),count:config.count,order:config.resumeOrder};
   }
   const ngTop=$('nextGroupTop');
   let showNext=!!r&&rows.length>0;
@@ -358,10 +358,10 @@ function finish(){
   if(showNext){
     const cnt=(r.count==='all')?'':r.count+'問';
     ngTop.textContent=`同じ設定で次の${cnt}へ`;
-    ngTop.onclick=()=>startNextGroup(r,rows);
+    ngTop.onclick=()=>startNextGroup(r,session.repeatRows||rows);
   }
   $('retryWrong').disabled=!rows.some(a=>!a.correct);
- $('retryWrong').onclick=()=>startWith(rows.filter(a=>!a.correct).map(a=>QUESTIONS.find(q=>q.id===a.id)),{mode:'wrong'});
+ $('retryWrong').onclick=()=>startWith(rows.filter(a=>!a.correct).map(a=>QUESTIONS.find(q=>q.id===a.id)),{mode:'wrong',exam:session.exam,repeat:session.repeat,repeatRows:session.repeatRows||rows});
  tab('results');
 }
 document.querySelectorAll('.goHome').forEach(b=>b.onclick=()=>{session=null;tab('home')});
